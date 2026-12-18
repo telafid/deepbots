@@ -1,0 +1,38 @@
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otelcol-contrib/collector.yaml"]
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./otel:/etc/otelcol-contrib
+      - ./data/otel:/data
+
+  # A cluster only for deepbots: an open write transaction in any database of the
+  # cluster holds back the live audit feed. The passwords come from .env.
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${DEEPBOTS_PG_SUPERUSER_PASSWORD:?set DEEPBOTS_PG_SUPERUSER_PASSWORD in .env}
+      DEEPBOTS_PG_OWNER_PASSWORD: ${DEEPBOTS_PG_OWNER_PASSWORD:?set DEEPBOTS_PG_OWNER_PASSWORD in .env}
+      DEEPBOTS_PG_APP_PASSWORD: ${DEEPBOTS_PG_APP_PASSWORD:?set DEEPBOTS_PG_APP_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DEEPBOTS_PG_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/10-deepbots.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d deepbots"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: ["ui"]
+    ports:
+      - "127.0.0.1:16686:16686"
+
+volumes:
+  postgres-data:

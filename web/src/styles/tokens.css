@@ -1,0 +1,68 @@
+/*
+ * deepbots console: a dark room for operators who watch bots work.
+ * Graphite neutrals in three steps (room, panel, card), one violet for the operator's own voice
+ * and the main action, one blue for "new". Status hues mark state only.
+ */
+:root {
+  color-scheme: dark;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --t-xs: 0.75rem;    /* 12 */
+  --t-sm: 0.8125rem;  /* 13 */
+  --t-md: 0.9375rem;  /* 15: UI base */
+  --t-lg: 1rem;       /* 16: chat prose */
+  --t-xl: 1.125rem;   /* 18 */
+  --t-2xl: 1.5rem;    /* 24 */
+  --t-3xl: 2rem;      /* 32 */
+
+  --s-1: 2px;
+  --s-2: 4px;
+  --s-3: 6px;
+  --s-4: 8px;
+  --s-5: 12px;
+  --s-6: 16px;
+  --s-7: 20px;
+  --s-8: 24px;
+  --s-9: 32px;
+  --s-10: 48px;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur: 200ms;
+
+  --room: oklch(0.155 0 0);      /* rail, list */
+  --bg: oklch(0.175 0 0);        /* chat area */
+  --panel: oklch(0.215 0 0);     /* list groups, inputs */
+  --card: oklch(0.245 0 0);      /* answers, items */
+  --card-2: oklch(0.285 0 0);    /* selected rows, table head */
+  --line: oklch(0.3 0 0);
+  --line-soft: oklch(0.255 0 0);
+
+  --fg: oklch(0.95 0 0);
+  --fg-2: oklch(0.8 0 0);
+  --muted: oklch(0.68 0 0);
+  --faint: oklch(0.55 0 0);
+
+  --accent: oklch(0.62 0.2 293);        /* the operator's voice, primary action */
+  --accent-hover: oklch(0.67 0.2 293);
+  --accent-ink: oklch(0.99 0 0);
+  --accent-soft: oklch(0.62 0.2 293 / 0.18);
+  --new: oklch(0.72 0.13 245);
+
+  --run: oklch(0.75 0.14 155);
+  --wait: oklch(0.82 0.15 80);
+  --fail: oklch(0.7 0.18 25);
+  --run-soft: oklch(0.75 0.14 155 / 0.15);
+  --wait-soft: oklch(0.82 0.15 80 / 0.15);
+  --fail-soft: oklch(0.7 0.18 25 / 0.15);
+
+  --shadow-pop: 0 12px 32px oklch(0 0 0 / 0.45), 0 2px 6px oklch(0 0 0 / 0.3);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}

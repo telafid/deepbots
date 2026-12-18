@@ -1,0 +1,2 @@
+# Own workspace root: keeps web/ installs out of the API lockfile.
+packages: []

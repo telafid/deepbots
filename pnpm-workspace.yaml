@@ -1,0 +1,14 @@
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
+minimumReleaseAgeExclude:
+  - '@opentelemetry/core@3.2.0'
+  - '@opentelemetry/resources@3.2.0'
+  - '@opentelemetry/sdk-trace@3.2.0'
+overrides:
+  '@opentelemetry/sdk-trace': 3.2.0
+  '@opentelemetry/core': 3.2.0
+  '@opentelemetry/resources': 3.2.0
