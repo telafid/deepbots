@@ -1,0 +1,218 @@
+# Proposed by the factory's onboarding (docs/onboarding.md, From the interface)
+# from what it detected in this repository. Review every field before merging.
+# factory.yml: the contract between a product repository and the software
+# factory. Copy it to the root of the repository's default branch and adjust.
+# The factory reads it from the default branch at the start of every run and
+# fails fast on any unknown field or wrong type.
+#
+# Required: maintainer, check and merge.required_checks. Everything else has
+# the default shown in its comment.
+
+# GitHub login of the maintainer. Only labels this person (or the factory App)
+# applies trigger runs, and only their comments reach the agent.
+maintainer: tenlisboa
+
+# Commands run in the sandbox after cloning, before the agent starts.
+# Default: [].
+setup:
+  - corepack enable
+  - pnpm install --frozen-lockfile
+
+# Verification command. It must pass in the sandbox before a pull request is
+# opened, and again after review pushes its fixes.
+check: "pnpm run lint && pnpm run typecheck && pnpm run test"
+
+# Runs one test, with {file} and {name} replaced by a test's file and name
+# (each shell-quoted). The factory runs the implementer's red tests with it on
+# the default branch, where they must fail; a red test that passes there
+# sends the pull request to the maintainer. Default: unset, the red tests go
+# unverified.
+# red_test: npx tsx --test --test-name-pattern {name} {file}
+
+# Mutation testing on the changed code, as information, never a gate.
+# Default: none. Implement and review run it after a passing check, on the
+# check's fresh checkout of the pushed sha, like the check (setup first, same
+# sandbox, no secrets, run_timeout_minutes), with FACTORY_CHANGED_FILES set
+# to the changed files, one per line. It reports by printing a line
+# "mutation score: <0-100>"; the last one wins. The score goes into the pull
+# request or the review verdict, the run record and the retro.
+# mutation: npm run mutation:changed
+
+# Sandbox: set either image or dockerfile, never both.
+# Default: image: node:24.
+# The Dockerfile builds with no network, so a RUN step can't download
+# anything: for extra tools (browsers, for example) name a prebuilt image.
+sandbox:
+  image: node:24
+  # dockerfile: .factory/Dockerfile
+
+# Services started next to the sandbox from a Compose file.
+# Default: no services. names requires compose.
+# A service may set only image, environment, command, entrypoint,
+# healthcheck, tmpfs, user, working_dir and volumes (volumes become tmpfs).
+# ports, depends_on, build and any $ interpolation are refused, so this is
+# usually a small .factory/compose.yaml rather than the everyday compose.yaml.
+# services:
+#  compose: .factory/compose.yaml
+#  names: [db]
+
+# Hosts the sandbox may reach on top of Anthropic and GitHub.
+# Default: [].
+network:
+  allow: [registry.npmjs.org]
+
+# Globs (picomatch, dotfiles included). A pull request touching any of them
+# always waits for the maintainer. Default: [].
+protected_paths:
+  - docker-compose.yml
+
+# Brakes. Defaults: open_agent_pull_requests: 3, run_timeout_minutes: 60,
+# explore_batch: 5 (the most same-origin issues one explore run takes; the
+# oldest go first, and the next batch starts after the run).
+limits:
+  open_agent_pull_requests: 3
+  run_timeout_minutes: 60
+  explore_batch: 5
+
+# Check runs that must conclude "success" on the head commit before an
+# automatic merge. Use the job names as they appear on the pull request.
+# The limits below are off when unset. A pull request above one waits for
+# the maintainer:
+# - auto_merge_max_blast_radius: the widest blast radius that may merge on
+#   its own, on the scale none, one-screen, feature, all-users, data. The
+#   implementer and the reviewer each name one; the wider counts.
+# - max_changed_files, max_changed_lines: the size of the pull request
+#   (lines added plus deleted).
+# - sample_every: N holds one in every N two-way pull requests (by number)
+#   for the maintainer, with the reason "sampled", so you keep reading
+#   some of the code that would merge on its own.
+merge:
+  required_checks: [check]
+  # auto_merge_max_blast_radius: feature
+  # max_changed_files: 15
+  # max_changed_lines: 400
+  # sample_every: 10
+
+# Language of the factory's output. Default: en.
+language: en
+
+# Bot accounts whose new issues go straight to explore, e.g. the PostHog
+# integration. Origin comes from the author login, never from the text.
+# Default: [].
+trusted_bots: []
+
+# Standards files the review stage checks the change against. Default: [].
+standards: [AGENTS.md]
+
+# Screenshots embedded in the pull request and the review verdict, from the
+# factory's own orphan branch `factory-evidence`. Default: false (the files
+# are only listed and uploaded with the run's artifacts). Before turning it
+# on, check that an image URL renders for you in this private repository,
+# and keep CI's push trigger off the branch (branches-ignore). In a public
+# repository the screenshots become public.
+evidence:
+  inline: false
+
+# Scheduled machines. The caller workflow's hourly tick runs each enabled
+# machine when it is overdue (its last start is older than its cadence's
+# latest slot), so one missed while the runner was off runs at the first tick
+# after. Default: retro (weekly, Friday 21:00 UTC) and requeue (daily, 06:00
+# UTC) are on; every other machine is off until declared here. A declared
+# machine is on unless it says enabled: false. Each accepts enabled, every
+# (hourly, daily, weekly or monthly, the 1st at 06:00 UTC) and
+# max_runs_per_day (starts per local day, on top of the runner's daily
+# ceiling), plus its own options; anything else is an error.
+# The check-ups test-audit (weekly), comment-cleanup (weekly) and docs-prune
+# (monthly) each open a checklist issue (source:checkup) and change nothing.
+machines:
+  retro: { enabled: true, every: weekly }
+  requeue: { enabled: true }
+  # Nightly copy of the run records (redacted) to the runner's
+  # FACTORY_ARCHIVE_DIR; off by default. See docs/runner-setup.md.
+  # archive: { enabled: true }
+  # Off unless declared. Implements the tickets (sub-issues) of a spec labelled
+  # agent:spec one at a time: the next open, unblocked one after each merge.
+  # integration: true also honours agent:implement-spec: the spec's tickets
+  # land on factory/spec-<n>, one after another, and one pull request carries
+  # them all to you. max_tickets caps such a spec (10 by default).
+  # frontier: { enabled: true }
+  # The morning rebase (daily, 06:00 UTC, no agent): updates factory pull
+  # requests that are behind the default branch, and hands a conflict to you.
+  # With agent: true a conflict gets agent:rebase instead: an agent merges the
+  # default branch and resolves it, within the daily ceiling, and the pull
+  # request is reviewed again. Default agent: false.
+  # rebase: { enabled: true, agent: false }
+  # Report only: files the strongest design candidates as source:architecture
+  # issues for you, at most open_issues open at a time (default 5).
+  # architecture: { enabled: true, every: weekly, open_issues: 5 }
+  # Pulls errors from a health source with its own read-only key
+  # (FACTORY_MONITOR_KEY) and files the new ones as source:monitor issues;
+  # only severe ones get agent:explore. Caps default to 3 per run, 10 open.
+  # monitor: { enabled: true, source: posthog, posthog_project: 12345, max_issues_per_run: 3, open_issues: 10 }
+  # test-audit: { enabled: true }
+  # comment-cleanup: { enabled: true }
+  # docs-prune: { enabled: true }
+  # The ratchet (daily): all runs every lint rule, strict only those the code
+  # already obeys (check must run strict). Each run fixes one rule in one area
+  # or graduates a rule into strict; open_pull_requests defaults to 1.
+  # ratchet: { enabled: true, all: npm run lint:all, strict: npm run lint:strict, max_runs_per_day: 2, open_pull_requests: 2 }
+
+# The prototype loop, opt-in. With enabled: true, explore may give an issue
+# the needs-prototype verdict: the factory builds a throwaway prototype on
+# factory/prototype-<n>, opens it as a draft pull request that is never
+# reviewed or merged, posts the screenshots on the issue, and waits for you.
+# Comment `/factory prototype` with what to change for another round, or
+# `/factory implement` to build it for real. max_open caps the open
+# prototypes, 1 or 2, apart from limits.open_agent_pull_requests.
+# Default: off.
+# prototype: { enabled: true, max_open: 1 }
+
+# The model and effort per agent, keyed as the prompts are named (explore,
+# implement, review, rebase, retro, architecture, monitor, test-audit,
+# comment-cleanup, docs-prune, ratchet, prototype, judge; revise follows
+# implement). A field left out keeps the default: opus, at Claude Code's
+# default effort. Move a stage only after an A/B (stage: ab) or a replay eval
+# shows no loss; explore and retro are the first candidates, implement and
+# review stay Opus-class.
+# Default: none, every agent on the defaults.
+# models:
+#   explore: { model: sonnet, effort: low }
+  # Off unless declared, and never run by the tick: the A/B eval, started by a
+  # workflow_dispatch with stage: ab, a target issue and two variants. Counts
+  # 2 against the daily ceiling (docs/evals.md in the factory).
+  # ab: { enabled: true, max_runs_per_day: 2 }
+  # The factory's home repository only, off unless declared and never run by
+  # the tick: prompt evolution, started by a workflow_dispatch with stage:
+  # evolve and a source:retro issue as target. ab_targets: the issues the A/B
+  # runs explore on when the variant changes explore's prompt (docs/evals.md
+  # in the factory).
+  # evolve: { enabled: true, ab_targets: "12 15 20", max_runs_per_day: 1 }
+
+# The domain files the factory indexes for the agents, read from the default
+# branch: the glossary's headwords (bold terms at the start of a line, or the
+# first column of a table) and the titles of the ADRs (Markdown files directly
+# in adr_dir). Explore and implement get the index; review gets the whole
+# glossary. Missing files mean an empty index.
+# Defaults: glossary: GLOSSARY.md, adr_dir: docs/adr.
+domain:
+  glossary: GLOSSARY.md
+  adr_dir: docs/adr
+# Read-only data sources. Default: posthog: false, no sources.
+# sources are listed in the explore, implement and review prompts; each has a
+# name, a description and an optional https url, and carries no credential
+# (put the host in network.allow too). posthog: true also hands the PostHog
+# key to implement and review on source:posthog issues and their pull
+# requests; explore gets it either way.
+# data_sources:
+#   posthog: true
+#   sources:
+#     - name: Staging API
+#       url: https://staging.example.com/openapi.json
+#       description: OpenAPI of the staging API.
+
+# The factory's shared skills and knowledge (its shared/ folder), mounted
+# read-only in every agent run. A skill this repository vendors in
+# .agents/skills or .claude/skills replaces the shared one of the same name.
+# Default: shared: false.
+# skills:
+#   shared: true
