@@ -8,9 +8,8 @@ import { resolveDockerSocket } from "../src/config/env.ts";
 import { DockerSandboxProvider, type SandboxSpec } from "../src/sandbox/provider.ts";
 import { ensureWorkspace } from "../src/workspace/workspace.ts";
 import { botUid } from "./global-setup.ts";
-import { dockerAvailable } from "./helpers/docker.ts";
+import { dockerAvailable, SANDBOX_IMAGE } from "./helpers/docker.ts";
 
-const IMAGE = "deepbots-sandbox:dev";
 const run = Date.now().toString(36);
 const idA = `t-${run}-a`;
 const idB = `t-${run}-b`;
@@ -36,7 +35,7 @@ describe.runIf(await dockerAvailable())("DockerSandboxProvider", () => {
       specs[id] = {
         botId: id,
         workspaceRoot: await ensureWorkspace(dataDir, id),
-        image: IMAGE,
+        image: SANDBOX_IMAGE,
         memoryMb: 256,
         cpus: 0.5,
         network: "none",
@@ -184,7 +183,7 @@ describe.runIf(await dockerAvailable())("DockerSandboxProvider", () => {
     const root = specs[idD]!.workspaceRoot;
     const rogue = await docker.createContainer({
       name: `deepbots-${idD}`,
-      Image: IMAGE,
+      Image: SANDBOX_IMAGE,
       Labels: { "deepbots.bot": idD },
       HostConfig: { Binds: [`${root}:/workspace:rw`], Memory: 256 * 1024 * 1024, MemorySwap: 256 * 1024 * 1024, NanoCpus: 5e8 },
     });
