@@ -19,7 +19,7 @@ Os spans seguem a convenção GenAI do OpenTelemetry (`invoke_agent`, `chat`, `e
 ## Testes
 
 - `pnpm typecheck`, `pnpm lint` e `pnpm test` antes de cada commit. Escreva poucos testes, só onde a lógica pode quebrar sem aviso.
-- `pnpm test` também roda `tests/e2e/` quando o Docker está disponível. A suíte do gateway roda quando `OPENAI_API_KEY` está no ambiente e gasta dinheiro de verdade: rode `pnpm test` num shell sem o `.env` carregado.
+- `pnpm test` também roda `tests/e2e/` quando o Docker está disponível. Se a imagem `deepbots-sandbox:dev` não existir, `tests/global-setup.ts` a cria; uma imagem que já existe é reusada, então rode `pnpm sandbox:build` depois de mudar o Dockerfile. A suíte do gateway roda quando `OPENAI_API_KEY` está no ambiente e gasta dinheiro de verdade: rode `pnpm test` num shell sem o `.env` carregado.
 - A UI (`web/`) tem `package.json` e lockfile próprios: `pnpm --dir web install`, `pnpm --dir web test`, `pnpm web:build`. A API serve `web/dist` em `/`.
 - Uma operação nova do store entra com um caso na suíte de contrato (`tests/store/contract.ts`), que roda contra o SQLite e o Postgres.
 

@@ -7,10 +7,10 @@ import { loadConfig, resolveDockerSocket, runtimeEnv } from "../../src/config/en
 import { SqliteBackend } from "../../src/backend/sqlite.ts";
 import { compose, type ComposeOverrides, type Composition } from "../../src/main.ts";
 import type { AuditEntry } from "../../src/store/types.ts";
-import { dockerAvailable } from "./docker.ts";
+import { dockerAvailable, SANDBOX_IMAGE } from "./docker.ts";
 import { ScriptedModel, type ScriptedTurn } from "./scripted-model.ts";
 
-export const SANDBOX_IMAGE = "deepbots-sandbox:dev";
+export { SANDBOX_IMAGE };
 
 /** A free TCP port on 127.0.0.1 (released before returning). */
 export function freePort(): Promise<number> {

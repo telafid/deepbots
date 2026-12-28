@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { resolveDockerSocket } from "../src/config/env.ts";
 import { DockerSandboxProvider, type SandboxSpec } from "../src/sandbox/provider.ts";
 import { ensureWorkspace } from "../src/workspace/workspace.ts";
+import { botUid } from "./global-setup.ts";
 import { dockerAvailable } from "./helpers/docker.ts";
 
 const IMAGE = "deepbots-sandbox:dev";
@@ -55,7 +56,7 @@ describe.runIf(await dockerAvailable())("DockerSandboxProvider", () => {
     const r = await sb.execute("echo hi");
     expect(r.output).toBe("hi\n");
     expect(r.exitCode).toBe(0);
-    expect((await sb.execute("id -u")).output).toBe("1000\n");
+    expect((await sb.execute("id -u")).output).toBe(`${botUid()}\n`);
   });
 
   it("applies the hardening flags", async () => {
