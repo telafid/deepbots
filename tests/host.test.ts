@@ -288,7 +288,8 @@ describe("url hardening", () => {
     const helper = args[3]!.slice("credential.helper=!".length);
     const env = { ...process.env, DEEPBOTS_GIT_TOKEN: TOKEN };
     const run = (stdin: string, verb = "get") =>
-      execFileSync("sh", ["-c", `${helper} ${verb}`], { input: stdin, env }).toString();
+      // `store` exits without reading stdin: drain it, or the write can fail with EPIPE.
+      execFileSync("sh", ["-c", `(${helper} ${verb}); rc=$?; cat >/dev/null; exit $rc`], { input: stdin, env }).toString();
     expect(run("protocol=https\nhost=github.com\n\n")).toContain(`password=${TOKEN}`);
     expect(run("protocol=https\nhost=evil.com\n\n")).toBe("");
     expect(run("protocol=https\nhost=github.com.evil.com\n\n")).toBe("");

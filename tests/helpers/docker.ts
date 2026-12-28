@@ -1,6 +1,8 @@
 import Docker from "dockerode";
 import { resolveDockerSocket } from "../../src/config/env.ts";
 
+export const SANDBOX_IMAGE = "deepbots-sandbox:dev";
+
 /** True when the Docker engine answers a ping within 2 s. Never throws. */
 export async function dockerAvailable(): Promise<boolean> {
   try {
