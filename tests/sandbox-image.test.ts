@@ -20,7 +20,7 @@ describe("sandbox image global setup", () => {
     await new Promise<void>((r) => engine!.listen(join(dir, "docker.sock"), r));
   };
   const fakeCli = (exitCode: number) =>
-    writeFileSync(join(dir, "docker"), `#!/bin/sh\necho "$DOCKER_HOST $*" >> "${dir}/builds"\nexit ${exitCode}\n`, { mode: 0o755 });
+    writeFileSync(join(dir, "docker"), `#!/bin/sh\necho "$DOCKER_CONTEXT$DOCKER_HOST $*" >> "${dir}/builds"\nexit ${exitCode}\n`, { mode: 0o755 });
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "deepbots-img-"));
@@ -35,6 +35,7 @@ describe("sandbox image global setup", () => {
   });
 
   it("builds the missing image on the engine the suites use", async () => {
+    vi.stubEnv("DOCKER_CONTEXT", "remote"); // the CLI prefers it over DOCKER_HOST
     await startEngine(404);
     await globalSetup();
     expect(builds()).toBe(

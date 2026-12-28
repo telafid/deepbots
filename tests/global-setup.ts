@@ -29,10 +29,10 @@ export default async function setup(): Promise<void> {
   const socketPath = resolveDockerSocket();
   if (await imageExists(socketPath)) return;
   console.log(`[setup] ${SANDBOX_IMAGE} is missing: building it`);
-  // The CLI may point at another context: send the build to the engine the suites use.
+  // Send the build to the engine the suites use. The CLI prefers DOCKER_CONTEXT over DOCKER_HOST, so drop it.
   execFileSync("pnpm", ["run", "sandbox:build", "--build-arg", `BOT_UID=${botUid()}`], {
     cwd: resolve(import.meta.dirname, ".."),
-    env: { ...runtimeEnv(), DOCKER_HOST: `unix://${socketPath}` },
+    env: { ...runtimeEnv(), DOCKER_HOST: `unix://${socketPath}`, DOCKER_CONTEXT: undefined },
     stdio: "inherit",
   });
 }
